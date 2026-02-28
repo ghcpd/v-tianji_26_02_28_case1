@@ -37,6 +37,19 @@ class Metadata(AindCoreModel):
     """The records in the Data Asset Collection needs to contain certain fields
     to easily query and index the data."""
 
+    @classmethod
+    def default_file_extension(cls):
+        """Override the default extension for metadata records.
+
+        Metadata files are stored with an "nd" prefix before the normal
+        extension (``.nd.json``).  We build the string using the base class's
+        implementation to keep it in sync if ``_DEFAULT_FILE_EXTENSION`` ever
+        changes.
+        """
+        base_ext = super().default_file_extension()
+        return f".nd{base_ext}"
+
+
     schema_version: str = Field("0.0.6", description="schema version", title="Version", const=True)
 
     id: UUID = Field(
