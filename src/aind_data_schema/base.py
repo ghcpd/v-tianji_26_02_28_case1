@@ -15,6 +15,9 @@ from pydantic.main import ModelMetaclass
 
 DESCRIBED_BY_BASE_URL = "https://raw.githubusercontent.com/AllenNeuralDynamics/aind-data-schema/main/src/"
 
+# Default extension for standard files written by AindCoreModel
+_DEFAULT_FILE_EXTENSION = ".json"
+
 
 def build_described_by(cls, base_url=DESCRIBED_BY_BASE_URL):
     """construct a pydantic Field that refers to a specific file"""
@@ -127,7 +130,10 @@ class AindCoreModel(AindModel):
         Returns standard filename in snakecase
         """
         name = cls._get_direct_subclass(cls).__name__
-        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() + ".json"
+        # Metadata use a specialized file extension
+        if name.lower() == "metadata":
+            return "metadata.nd" + _DEFAULT_FILE_EXTENSION
+        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() + _DEFAULT_FILE_EXTENSION
 
     def write_standard_file(self, output_directory: Optional[Path] = None, prefix=None, suffix=None):
         """
@@ -147,7 +153,7 @@ class AindCoreModel(AindModel):
             filename = str(prefix) + "_" + self.default_filename()
 
         if suffix:
-            filename = filename.replace(".json", suffix)
+            filename = filename.replace(_DEFAULT_FILE_EXTENSION, suffix)
 
         if output_directory is not None:
             output_directory = Path(output_directory)
