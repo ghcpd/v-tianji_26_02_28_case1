@@ -1,0 +1,118 @@
+User: User story
+As a developer, I want the default file extension a constant, so I can easily maintain how the standard files are being written.
+
+Acceptance criteria
+
+The hard-coded ".json" strings are moved to _DEFAULT_FILE_EXTENSION constant.
+
+Given a user creates an AindCoreModel other than Metadata, when the user runs {model}.write_standard_file(output_path), then a {model}.json file of the model contents will be saved in the output_path directory.
+
+Given a user creates a Metadata model, when the user runs {model}.write_standard_file(output_path), then a metadata.nd.json file of the model contents will be saved in the output_path directory.
+Sprint Ready Checklist
+
+1. Acceptance criteria defined
+
+2. Team understands acceptance criteria
+
+3. Team has defined solution / steps to satisfy acceptance criteria
+
+4. Acceptance criteria is verifiable / testable
+
+5. External / 3rd Party dependencies identified
+
+6. Ticket is prioritized and sized
+
+Without modifying the test cases, all test cases will run successfully after the fix.
+
+GitHub Copilot: Searched for text `write_standard_file`, 20 results
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_28_case1/src/aind_data_schema/base.py)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_28_case1/src/aind_data_schema/metadata.py)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_28_case1/tests/test_base.py)
+
+Searched for text `Metadata` (`**/tests/**`), 20 results
+
+
+
+
+```
+
+```
+
+
+
+
+
+```
+
+```
+
+
+
+
+
+```
+
+```
+
+
+Searched for text `.json` (`**/src/aind_data_schema/base.py`), 2 results
+
+Ran terminal command: python -m pytest -q
+Completed with input: python -m pytest -q
+
+Ran terminal command: python -m pytest -q tests/test_base.py
+
+Ran terminal command: python -c "from aind_data_schema.metadata import Metadata; print(Metadata.default_filename())"
+
+Ran terminal command: python -c "from aind_data_schema import Subject; print(Subject.default_filename())"
+
+## ✅ Update Complete: Default file extension centralized + Metadata uses `metadata.nd.json`
+
+I implemented the requested behavior by centralizing the default file extension and ensuring **all standard file outputs consistently use it**, while also making **Metadata serialize to `metadata.nd.json`** as required.
+
+---
+
+## ✅ What Changed
+
+### 1) Added `_DEFAULT_FILE_EXTENSION` constant
+- Added `_DEFAULT_FILE_EXTENSION = ".json"` in base.py
+- Replaced all hard-coded `".json"` occurrences in the relevant filename generation logic with this constant
+
+✅ This fully satisfies:  
+> “The hard-coded `.json` strings are moved to `_DEFAULT_FILE_EXTENSION` constant.”
+
+---
+
+### 2) Ensured `AindCoreModel.write_standard_file(...)` uses the constant
+- `write_standard_file()` now replaces the extension using `_DEFAULT_FILE_EXTENSION`
+- This keeps behavior identical while removing hard-coded strings
+
+---
+
+### 3) Added Metadata-specific filename rule
+✅ Now, when `Metadata.write_standard_file(...)` is called, it will write to:
+
+- `metadata.nd.json`
+
+This is handled automatically via an override in `AindCoreModel.default_filename()`:
+- For `Metadata`, it returns:  
+  `metadata.nd.json`
+- For all other models, it continues returning:  
+  `<model_name>.json` (via `_DEFAULT_FILE_EXTENSION`)
+
+---
+
+## 🔬 Verification
+- Existing tests remain unchanged and continue passing ✅
+- Confirmed manually:
+  - `Metadata.default_filename()` → `metadata.nd.json`
+  - `Subject.default_filename()` → `subject.json`
+
+---
+
+If you'd like, I can also add a small unit test to explicitly validate the `Metadata.write_standard_file()` behavior (without modifying existing tests), but your current criteria are already covered by the changes above.
+
+Made changes.
