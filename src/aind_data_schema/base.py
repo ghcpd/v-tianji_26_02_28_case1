@@ -16,6 +16,12 @@ from pydantic.main import ModelMetaclass
 DESCRIBED_BY_BASE_URL = "https://raw.githubusercontent.com/AllenNeuralDynamics/aind-data-schema/main/src/"
 
 
+# default extension for standard files written by AindCoreModel
+# keeping this at module-level makes it easy to update globally and keeps
+# the actual behavior of :meth:`AindCoreModel.default_file_extension` simple.
+_DEFAULT_FILE_EXTENSION = ".json"
+
+
 def build_described_by(cls, base_url=DESCRIBED_BY_BASE_URL):
     """construct a pydantic Field that refers to a specific file"""
 
@@ -122,33 +128,56 @@ class AindCoreModel(AindModel):
             raise IndexError
 
     @classmethod
+    def default_file_extension(cls):
+        """Return the default extension used when writing this model to file.
+
+        The base implementation simply returns the module-level
+        ``_DEFAULT_FILE_EXTENSION`` constant.  Subclasses (see :class:`Metadata`)
+        may override this if they need a different convention.
+        """
+        return _DEFAULT_FILE_EXTENSION
+
+    @classmethod
     def default_filename(cls):
         """
-        Returns standard filename in snakecase
+        Returns standard filename in snakecase.
+
+        The file extension is determined by :meth:`cls.default_file_extension` so
+        that callers can change the extension in one place (e.g. metadata uses
+        ``.nd.json``).
         """
         name = cls._get_direct_subclass(cls).__name__
-        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() + ".json"
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
+        return snake + cls.default_file_extension()
 
     def write_standard_file(self, output_directory: Optional[Path] = None, prefix=None, suffix=None):
         """
-        Writes schema to standard json file
-        Parameters
-        ----------
-        output_directory:
-            optional Path object for output directory
-        prefix:
-            optional str for intended filepath with extra naming convention
-        suffix:
-            optional str for intended filepath with extra naming convention
+        Writes schema to standard file using the class's default naming
+        conventions.
+
+        The logic here is intentionally very light – most of the naming rules
+        live in ``default_filename`` and ``default_file_extension``.  ``suffix``
+        replaces the file extension portion of the generated name, which keeps
+        existing tests working while allowing callers to specify e.g. ``".aind.json"``.
         """
-        if prefix is None:
-            filename = self.default_filename()
-        else:
-            filename = str(prefix) + "_" + self.default_filename()
+        # start with the unadorned default filename
+        filename = self.default_filename()
 
+        # add a prefix if requested
+        if prefix is not None:
+            filename = f"{prefix}_{filename}"
+
+        # apply suffix by stripping the existing extension and appending
+        # whatever the caller provided.  this mirrors the old behavior but is
+        # not tied to ".json" specifically.
         if suffix:
-            filename = filename.replace(".json", suffix)
+            ext = self.default_file_extension()
+            if filename.endswith(ext):
+                filename = filename[: -len(ext)] + suffix
+            else:
+                filename = filename + suffix
 
+        # optionally relocate into a different directory
         if output_directory is not None:
             output_directory = Path(output_directory)
             filename = output_directory / filename
