@@ -85,6 +85,8 @@ class PIDName(BaseName):
 class AindCoreModel(AindModel):
     """Generic base class to hold common fields/validators/etc for all basic AIND schema"""
 
+    _DEFAULT_FILE_EXTENSION = ".json"
+
     describedBy: str
     schema_version: str = Field(..., regex=r"^\d+.\d+.\d+$")
 
@@ -102,6 +104,13 @@ class AindCoreModel(AindModel):
         )
         field.field_info.const = True
         cls.__fields__.update({"describedBy": field})
+
+    @classmethod
+    def default_file_extension(cls):
+        """
+        Returns the default file extension for this model
+        """
+        return cls._DEFAULT_FILE_EXTENSION
 
     @staticmethod
     def _get_direct_subclass(pydantic_class):
@@ -127,7 +136,7 @@ class AindCoreModel(AindModel):
         Returns standard filename in snakecase
         """
         name = cls._get_direct_subclass(cls).__name__
-        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() + ".json"
+        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower() + cls.default_file_extension()
 
     def write_standard_file(self, output_directory: Optional[Path] = None, prefix=None, suffix=None):
         """
@@ -147,7 +156,7 @@ class AindCoreModel(AindModel):
             filename = str(prefix) + "_" + self.default_filename()
 
         if suffix:
-            filename = filename.replace(".json", suffix)
+            filename = filename.replace(self.default_file_extension(), suffix)
 
         if output_directory is not None:
             output_directory = Path(output_directory)
